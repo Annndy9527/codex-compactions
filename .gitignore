@@ -1,0 +1,46 @@
+# Local state and Codex data
+runtime/
+.codex/
+sessions/
+archived_sessions/
+*.jsonl
+*.jsonl.*
+*.sqlite*
+*.db
+*.db-*
+*.log
+counts.json
+config.toml
+auth.json
+
+# Credentials, key material and machine-specific settings
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.ppk
+*.pub
+*.cer
+*.crt
+*.kdbx
+.ssh/
+id_rsa*
+id_ecdsa*
+id_ed25519*
+.git-credentials
+*.local
+*.tmp
+*.bak
+*.dmp
+.vscode/
+.idea/
+
+# Local Python and native dependencies
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.dll
+*.exe

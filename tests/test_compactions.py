@@ -425,6 +425,10 @@ class LinkedHistory(unittest.TestCase):
 
 
 class LibraryDiscovery(unittest.TestCase):
+    def test_portable_edition_only_uses_its_own_dll(self):
+        with patch.object(counter.sys, "frozen", True, create=True):
+            self.assertEqual(list(counter.zstd_candidates()), [MODULE_PATH.with_name("libzstd.dll")])
+
     def test_runtime_lookup_is_relative_to_the_users_codex_directory(self):
         home = Path("example") / ".codex"
         with patch.object(counter, "CODEX_HOME", home):

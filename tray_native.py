@@ -165,7 +165,7 @@ def place(widget, x, y, width, height, radius):
     return hwnd
 
 
-def make_icon(size):
+def icon_bitmap(size):
     """Three folded layers on a transparent background, antialiased at tray size."""
     pixels = bytearray()
     for y in reversed(range(size)):
@@ -191,7 +191,11 @@ def make_icon(size):
                     count += 1
             pixels.extend((blue // 16, green // 16, red // 16, (255 * count + 8) // 16))
     header = struct.pack('<IiiHHIIiiII', 40, size, size * 2, 1, 32, 0, len(pixels), 0, 0, 0, 0)
-    data = header + pixels + bytes(((size + 31) // 32) * 4 * size)
+    return header + pixels + bytes(((size + 31) // 32) * 4 * size)
+
+
+def make_icon(size):
+    data = icon_bitmap(size)
     create = api(user, 'CreateIconFromResourceEx', w.HICON, c.c_char_p, w.DWORD, w.BOOL,
                  w.DWORD, c.c_int, c.c_int, w.UINT)
     return check(create(data, len(data), True, 0x30000, size, size, 0))

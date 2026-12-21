@@ -14,7 +14,8 @@ import time
 import uuid
 
 CODEX_HOME = Path.home() / ".codex"
-CACHE_FILE = Path(__file__).resolve().parent / "runtime" / "counts.json"
+APP_DIR = Path(sys.executable if getattr(sys, "frozen", False) else __file__).resolve().parent
+CACHE_FILE = APP_DIR / "runtime" / "counts.json"
 SCHEMA = 2
 READ_SIZE = 256 * 1024
 HEADER_SIZE = 512
@@ -77,6 +78,10 @@ class ZstdBuffer(ctypes.Structure):
 
 def zstd_candidates():
     """Use known installation locations, never a bare DLL name or the working directory."""
+    if getattr(sys, "frozen", False):
+        yield Path(__file__).resolve().with_name("libzstd.dll")
+        return
+
     native = CODEX_HOME / "runtimes" / "codex-primary-runtime" / "dependencies" / "native"
     for runtime in ("ucrt64", "mingw64"):
         yield native / "git" / runtime / "bin" / "libzstd.dll"

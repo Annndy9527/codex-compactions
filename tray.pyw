@@ -8,8 +8,9 @@ import threading
 import tkinter as tk
 import tkinter.font as tkfont
 
-# The scheduled task uses isolated Python (-I). Import only the sibling modules.
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+# Only the source edition needs the sibling module directory with Python -I.
+if not getattr(sys, 'frozen', False):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compactions as counter
 import tray_native as win
 
@@ -378,7 +379,35 @@ class Panel:
             self.hint(*self.hot)
 
 
+def self_test():
+    """Check the bundled dependencies without opening any Codex data or tray icon."""
+    import io
+    import sqlite3
+    import contextlib
+
+    with contextlib.closing(sqlite3.connect(':memory:')) as db:
+        db.execute('SELECT 1').fetchone()
+    # Single-segment Zstandard frame with one uncompressed block.
+    payload = b'{"timestamp":"2000-01-01T00:00:00Z","type":"compacted","payload":{}}\n'
+    frame = (bytes.fromhex('28 b5 2f fd 20') + bytes([len(payload)])
+             + ((len(payload) << 3) | 1).to_bytes(3, 'little') + payload)
+    with contextlib.closing(counter.ZstdReader(io.BytesIO(frame))) as reader:
+        if counter.scan_stream(reader, 0, reader.logical_size)['count'] != 1:
+            return 1
+    root = tk.Tk()
+    root.withdraw()
+    try:
+        Panel(root)
+        root.update_idletasks()
+        win.check(win.DestroyIcon(win.make_icon(32)))
+    finally:
+        root.destroy()
+    return 0
+
+
 def run():
+    if sys.argv[1:] == ['--self-test']:
+        return self_test()
     if sys.argv[1:] == ['--stop']:
         return 0 if win.stop() else 1
     with win.singleton() as first:
@@ -386,6 +415,9 @@ def run():
             return 0
         handle = win.desktop_handle()
         if not handle:
+            if getattr(sys, 'frozen', False) and '--background' not in sys.argv[1:]:
+                win.user.MessageBoxW(None, '请先打开 Codex 桌面应用，再启动会话统计。',
+                                     'Codex 会话统计', 0x40)
             return 0
         win.user.SetProcessDpiAwarenessContext(win.c.c_void_p(-4))
         root = tk.Tk()

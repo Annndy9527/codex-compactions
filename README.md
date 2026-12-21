@@ -2,13 +2,23 @@
 
 这是一个 Windows 托盘工具。打开面板就能看到最近的 Codex 主会话、每个会话的累计 Token、上下文压缩次数和上次压缩时间。数据取自本地，工具不需要 API 密钥，也不向外发送会话数据。
 
-## 快速开始
+## Windows 免安装版
+
+1. 在仓库首页打开 **Releases**，进入最新版本，下载 **CodexCompactions-Windows-x64.zip**。两个标有 `Source code` 的压缩包供开发者使用。
+2. 将 ZIP 完整解压到有写入权限的目录。保留 `_internal` 文件夹和程序的相对位置。
+3. 打开 Codex 桌面应用，双击 **CodexCompactions.exe**。单击任务栏右下角的绿色三层图标查看统计。
+
+适用于 Windows x64。压缩包自带 Python、Tk 和 Zstandard 解压库，无需安装 Python 或 Git。启动程序不会自动注册计划任务。免安装版未进行代码签名，下载页提供同名的 `.sha256` 校验文件。
+
+## 从源码运行
 
 需要 Windows 桌面环境、Codex 桌面应用和带 Tk 的 64 位 Python 3.12。请将项目放在自己有写入权限的本地目录，打开 Codex 桌面应用，然后在项目根目录的 PowerShell 中运行以下命令。
 
 ```powershell
 python -I -B -X utf8 .\tray.pyw
 ```
+
+## 面板操作
 
 单击任务栏通知区域的薄荷绿色三层图标打开面板。图标可能收在 **∧** 里。直接启动不会安装计划任务。右键图标选择「退出托盘」即可结束，Codex 桌面主进程退出时托盘也会自动关闭。
 
@@ -19,7 +29,7 @@ python -I -B -X utf8 .\tray.pyw
 
 ## 可选的自动启动
 
-要让托盘随 Codex 桌面应用启动，在项目根目录运行安装命令。脚本从 PATH 查找 `pythonw.exe`。如果装了多个 Python，可通过 `-Pythonw` 指定所选解释器的完整路径，后续管理时使用相同参数。
+要让托盘随 Codex 桌面应用启动，在解压后的程序目录或源码根目录打开 PowerShell，运行下方命令。免安装版直接启动 EXE。源码版从 PATH 查找 `pythonw.exe`，也可通过 `-Pythonw` 指定完整路径，后续管理时使用相同参数。
 
 ```powershell
 .\tray-task.ps1 Install
@@ -53,7 +63,7 @@ python -I -B -X utf8 .\tray.pyw
 
 ## 兼容性和测试
 
-程序使用 Python 标准库和 Windows 原生接口。读取普通 `.jsonl` 日志无需额外解压库。读取 `.jsonl.zst` 时通过 `ctypes` 加载 `libzstd.dll`，先检查当前用户 `.codex/runtimes` 下的 Codex 运行时，再检查注册表中记录的 Git for Windows 安装目录。项目不附带 DLL。若未找到可用的库，压缩日志查询会失败。
+程序使用 Python 标准库和 Windows 原生接口。读取普通 `.jsonl` 日志无需额外解压库。读取 `.jsonl.zst` 时，免安装版只使用 `_internal` 中的 `libzstd.dll`。源码版先检查当前用户 `.codex/runtimes` 下的 Codex 运行时，再检查注册表中记录的 Git for Windows 安装目录。若未找到可用的库，压缩日志查询会失败。
 
 解压采用流式读取，不落盘保存解压副本。当前支持声明原始长度且解码窗口不超过 8 MiB 的帧。工具依赖 Codex 的本地表结构、日志格式和 Windows 应用标识。升级后若这些信息变化，可能需要调整解析或启动逻辑。
 
@@ -62,3 +72,9 @@ python -I -B -X utf8 .\tray.pyw
 ```powershell
 python -I -B -X utf8 -m unittest discover -s tests -v
 ```
+
+## 自行打包
+
+构建需要 Windows x64、带 Tk 的 CPython 3.12、PyInstaller 6.22.3 和 Git for Windows。用装有 PyInstaller 的 Python 从源码根目录执行 `python -I -B tools\build_windows.py`。构建脚本在 `runtime/release/` 下创建独立目录，生成 ZIP 和 SHA-256 校验文件。打包前会用合成数据检查 SQLite、Zstandard、Tk 和图标创建，不打开真实会话。
+
+本项目采用 MIT 许可证。免安装版附带的第三方组件许可见压缩包中的 `licenses` 目录。

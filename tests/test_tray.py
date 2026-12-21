@@ -19,6 +19,27 @@ spec.loader.exec_module(tray)
 
 
 class NativeTests(unittest.TestCase):
+    def test_portable_self_test_avoids_live_data_and_tray(self):
+        if tray.counter.zstd_path() is None:
+            self.skipTest("Zstandard unavailable")
+        with patch.object(sys, 'argv', ['app', '--self-test']), \
+             patch.object(tray.counter, 'discover', side_effect=AssertionError('live data')), \
+             patch.object(win, 'desktop_handle', side_effect=AssertionError('real desktop')), \
+             patch.object(win, 'TrayIcon', side_effect=AssertionError('real tray')):
+            self.assertEqual(tray.run(), 0)
+
+    def test_portable_missing_desktop_prompt_only_on_manual_launch(self):
+        with patch.object(sys, 'frozen', True, create=True), \
+             patch.object(win, 'singleton', return_value=nullcontext(True)), \
+             patch.object(win, 'desktop_handle', return_value=None), \
+             patch.object(win.user, 'MessageBoxW') as message:
+            with patch.object(sys, 'argv', ['app', '--background']):
+                self.assertEqual(tray.run(), 0)
+            message.assert_not_called()
+            with patch.object(sys, 'argv', ['app']):
+                self.assertEqual(tray.run(), 0)
+            message.assert_called_once()
+
     def test_desktop_parent_excludes_helpers_and_cli(self):
         processes = [(1, 99, 'explorer.exe'), (2, 1, 'ChatGPT.exe'),
                      (3, 2, 'ChatGPT.exe'), (4, 3, 'codex.exe'), (5, 1, 'codex.exe')]

@@ -26,7 +26,8 @@ if ((Test-Path -LiteralPath $portable -PathType Leaf) -and !(Test-Path -LiteralP
     $program = (Get-Item -LiteralPath $Pythonw).FullName
     $arguments = '-I -B -X utf8 "' + $file + '"'
     $stopArguments = $arguments + ' --stop'
-    $required = @($program, $file, (Join-Path $PSScriptRoot 'compactions.py'), (Join-Path $PSScriptRoot 'tray_native.py'))
+    $required = @($program, $file, (Join-Path $PSScriptRoot 'compactions.py'),
+                  (Join-Path $PSScriptRoot 'tray_native.py'), (Join-Path $PSScriptRoot 'follow.py'))
 }
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $service = New-Object -ComObject 'Schedule.Service'

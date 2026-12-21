@@ -32,12 +32,17 @@ class NativeTests(unittest.TestCase):
         with patch.object(sys, 'frozen', True, create=True), \
              patch.object(win, 'singleton', return_value=nullcontext(True)), \
              patch.object(win, 'desktop_handle', return_value=None), \
+             patch.object(tray.follow, 'configure', return_value=False) as configure, \
+             patch.object(tray.time, 'sleep') as sleep, \
              patch.object(win.user, 'MessageBoxW') as message:
             with patch.object(sys, 'argv', ['app', '--background']):
                 self.assertEqual(tray.run(), 0)
+            self.assertEqual(sleep.call_count, 16)
+            configure.assert_not_called()
             message.assert_not_called()
             with patch.object(sys, 'argv', ['app']):
                 self.assertEqual(tray.run(), 0)
+            configure.assert_called_once_with(initial=True)
             message.assert_called_once()
 
     def test_desktop_parent_excludes_helpers_and_cli(self):
@@ -107,15 +112,20 @@ class NativeTests(unittest.TestCase):
         root.withdraw()
         timed_out = []
         root.after(4000, lambda: (timed_out.append(True), root.quit()))
-        with patch.object(win, 'singleton', return_value=nullcontext(True)), \
-             patch.object(win, 'desktop_handle', side_effect=[handle, None]) as desktop, \
+        with patch.object(sys, 'argv', ['app', '--background']), \
+             patch.object(sys, 'frozen', True, create=True), \
+             patch.object(tray.follow, 'configure', side_effect=AssertionError('no background prompt')), \
+             patch.object(tray.time, 'sleep') as sleep, \
+             patch.object(win, 'singleton', return_value=nullcontext(True)), \
+             patch.object(win, 'desktop_handle', side_effect=[None, None, handle, None]) as desktop, \
              patch.object(win, 'notify', return_value=True) as shell, \
              patch.object(win, 'HOST', win.HOST + '-owner-test'), \
              patch.object(tray.tk, 'Tk', return_value=root), \
              patch.object(tray.counter, 'discover') as discover:
             self.assertEqual(tray.run(), 0)
             self.assertFalse(timed_out)
-            self.assertEqual(desktop.call_count, 2)
+            self.assertEqual(desktop.call_count, 4)
+            self.assertEqual(sleep.call_count, 2)
             self.assertEqual(shell.call_args.args[0], win.NIM_DELETE)
             discover.assert_not_called()
 

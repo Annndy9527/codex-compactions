@@ -12,7 +12,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = "CodexCompactions"
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 ARCHIVE = APP + "-Windows-x64.zip"
 
 

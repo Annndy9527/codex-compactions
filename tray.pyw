@@ -5,6 +5,7 @@ import os
 import queue
 import sys
 import threading
+import time
 import tkinter as tk
 import tkinter.font as tkfont
 
@@ -12,6 +13,7 @@ import tkinter.font as tkfont
 if not getattr(sys, 'frozen', False):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
 import compactions as counter
+import follow
 import tray_native as win
 
 
@@ -413,17 +415,28 @@ def run():
     with win.singleton() as first:
         if not first:
             return 0
+        portable = getattr(sys, 'frozen', False)
+        background = sys.argv[1:] == ['--background']
+        linked = follow.configure(initial=True) if portable and not sys.argv[1:] else False
         handle = win.desktop_handle()
+        if background:
+            # Activation can precede the desktop process on a cold start.
+            for _ in range(16):
+                if handle:
+                    break
+                time.sleep(.5)
+                handle = win.desktop_handle()
         if not handle:
-            if getattr(sys, 'frozen', False) and '--background' not in sys.argv[1:]:
-                win.user.MessageBoxW(None, '请先打开 Codex 桌面应用，再启动会话统计。',
-                                     'Codex 会话统计', 0x40)
+            if portable and not background:
+                text = ('联动已启用。打开 Codex 桌面应用后，统计图标会自动出现在任务栏。'
+                        if linked else '请先打开 Codex 桌面应用，再启动会话统计。')
+                win.user.MessageBoxW(None, text, 'Codex 会话统计', 0x40)
             return 0
         win.user.SetProcessDpiAwarenessContext(win.c.c_void_p(-4))
         root = tk.Tk()
         root.withdraw()
         panel = Panel(root)
-        icon = win.TrayIcon(root, panel.toggle, root.quit)
+        icon = win.TrayIcon(root, panel.toggle, root.quit, follow.configure if portable else None)
 
         def check_owner():
             nonlocal handle

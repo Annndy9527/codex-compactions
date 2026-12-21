@@ -1,14 +1,18 @@
 # Codex 会话统计
 
+**[下载 Windows x64 免安装版（ZIP）](https://github.com/Annndy9527/codex-compactions/releases/latest/download/CodexCompactions-Windows-x64.zip)** · [最新 Release 和校验文件](https://github.com/Annndy9527/codex-compactions/releases/latest) · [历史版本](https://github.com/Annndy9527/codex-compactions/releases)
+
 这是一个 Windows 托盘工具。打开面板就能看到最近的 Codex 主会话、每个会话的累计 Token、上下文压缩次数和上次压缩时间。数据取自本地，工具不需要 API 密钥，也不向外发送会话数据。
 
 ## Windows 免安装版
 
-1. 在仓库首页打开 **Releases**，进入最新版本，下载 **CodexCompactions-Windows-x64.zip**。两个标有 `Source code` 的压缩包供开发者使用。
-2. 将 ZIP 完整解压到有写入权限的目录。保留 `_internal` 文件夹和程序的相对位置。
-3. 打开 Codex 桌面应用，双击 **CodexCompactions.exe**。单击任务栏右下角的绿色三层图标查看统计。
+1. 点击上方的 **下载 Windows x64 免安装版**。完整解压到准备长期使用的可写目录，保留 `_internal` 文件夹。
+2. 双击 **CodexCompactions.exe**。首次运行时选择 **是**，启用「随 Codex 启动」。这一步只需设置一次，设置时可以不开 Codex。
+3. 打开 Codex 桌面应用，单击任务栏右下角的绿色三层图标查看统计。若 Codex 已经在运行，设置后图标会直接出现。
 
-适用于 Windows x64。压缩包自带 Python、Tk 和 Zstandard 解压库，无需安装 Python 或 Git。启动程序不会自动注册计划任务。免安装版未进行代码签名，下载页提供同名的 `.sha256` 校验文件。
+选择 **否** 会记住手动启动的偏好。以后可以右键托盘图标，选择 **随 Codex 启动…** 开启或取消联动。右键选择「退出托盘」只结束本次运行，保留联动设置。
+
+压缩包自带 Python、Tk 和 Zstandard 解压库，无需安装 Python 或 Git。免安装版未进行代码签名，下载页提供同名的 `.sha256` 校验文件。
 
 ## 从源码运行
 
@@ -20,16 +24,20 @@ python -I -B -X utf8 .\tray.pyw
 
 ## 面板操作
 
-单击任务栏通知区域的薄荷绿色三层图标打开面板。图标可能收在 **∧** 里。直接启动不会安装计划任务。右键图标选择「退出托盘」即可结束，Codex 桌面主进程退出时托盘也会自动关闭。
+单击任务栏通知区域的薄荷绿色三层图标打开面板。图标可能收在 **∧** 里。Codex 桌面主进程退出后，托盘通常会在 2 秒内关闭。如果关闭窗口后 Codex 仍在后台运行，图标也会保留。
 
 - 会话按日志更新时间排序，每页最多 10 个。第一行是最近更新的会话，可能与正在查看的会话不同。
 - 按 F5 或单击刷新图标更新。切换「含归档」查看归档会话。用滚轮、左右方向键或底部箭头翻页。
 - 鼠标停在省略的标题或用量上，可查看长标题或精确数值。按 Esc、单击 × 或面板外部可收起面板。
 - 仅在展开、刷新、翻页或切换归档时读取会话。收起后，当前查询可以完成，之后停止读取。单条日志无法确认时标为「查询失败」，其余会话仍可查看。
 
-## 可选的自动启动
+## 管理自动启动
 
-要让托盘随 Codex 桌面应用启动，在解压后的程序目录或源码根目录打开 PowerShell，运行下方命令。免安装版直接启动 EXE。源码版从 PATH 查找 `pythonw.exe`，也可通过 `-Pythonw` 指定完整路径，后续管理时使用相同参数。
+免安装版可以直接通过托盘菜单管理联动。启用后，Windows 为当前用户创建名为 `Codex Compactions Tray` 的可见计划任务。它监听 Codex 桌面应用的启动事件，再以当前交互用户的权限运行统计程序，无需保存密码，也没有常驻的启动监听程序。仅运行 Codex CLI 不会触发托盘。
+
+**移动、升级或卸载前**，请先取消联动并退出托盘。移动到新目录或升级后，从新目录运行程序并重新启用。程序不会覆盖其他目录或其他用户的同名任务。
+
+源码版和偏好命令行的用户可以在项目根目录或解压后的程序目录打开 PowerShell，运行下方命令。源码版从 PATH 查找 `pythonw.exe`，也可通过 `-Pythonw` 指定完整路径，后续管理时使用相同参数。
 
 ```powershell
 .\tray-task.ps1 Install
@@ -41,9 +49,7 @@ python -I -B -X utf8 .\tray.pyw
 | 在 Codex 已运行时重新启动托盘 | `.\tray-task.ps1 Start` |
 | 移除任务并关闭托盘，保留程序和缓存 | `.\tray-task.ps1 Remove` |
 
-脚本以当前交互用户的权限注册 `Codex Compactions Tray` 计划任务，无需保存密码。任务监听 `Microsoft-Windows-AppModel-Runtime/Admin` 的事件 201，匹配 Codex 桌面应用后延迟 2 秒启动托盘。只运行 Codex CLI 不会触发托盘。
-
-更换 Python 或移动目录前请先移除任务，完成后再安装。脚本遇到来源、路径或所有者不匹配的同名任务时会停止，避免覆盖其他安装。
+任务监听 `Microsoft-Windows-AppModel-Runtime/Admin` 的事件 201，匹配后延迟 2 秒启动托盘。更换 Python 前也请先移除任务。
 
 ## 如何理解统计结果
 

@@ -236,8 +236,9 @@ def stop():
 
 class TrayIcon:
     """Hidden message receiver. Tk dispatches these messages on its GUI thread."""
-    def __init__(self, root, activate, quit_tray):
+    def __init__(self, root, activate, quit_tray, configure_follow=None):
         self.root, self.activate, self.quit = root, activate, quit_tray
+        self.configure_follow = configure_follow
         self.pending = deque()
         self.modern = False
         self.taskbar_created = user.RegisterWindowMessageW('TaskbarCreated')
@@ -296,6 +297,8 @@ class TrayIcon:
                     c.c_int, w.HWND, c.c_void_p)
         try:
             append(handle, 0, 1, '查看会话压缩')
+            if self.configure_follow:
+                append(handle, 0, 3, '随 Codex 启动…')
             append(handle, 0x800, 0, None)
             append(handle, 0, 2, '退出托盘')
             SetForegroundWindow(self.hwnd)
@@ -307,6 +310,8 @@ class TrayIcon:
             self.activate()
         elif command == 2:
             self.quit()
+        elif command == 3 and self.configure_follow:
+            self.configure_follow()
 
     def close(self):
         if self.hwnd:
